@@ -1,80 +1,165 @@
-# Habit Tracker
+# Streakly
 
 A full-stack app to track daily habits, see streaks, and view the last 7 days at a glance.
 
 **Stack:** React (Vite) · Tailwind CSS · Node.js + Express · PostgreSQL · Clerk authentication
 
 ## Features
-- Sign up / log in with Clerk (prebuilt UI, session management, profile menu)
-- Backend routes protected by verifying the Clerk session token
-- Add, delete, and check off habits daily
-- Automatic streak calculation
-- Last-7-days progress view per habit
-- Dark mode
 
-## Run locally
+* User Authentication: Sign up and log in using Clerk.
+* Habit Management: Create and manage daily habits.
+* Habit Tracking: Track daily habit completion.
+* Completion Streaks: Monitor consecutive days of completed habits.
+* User-Specific Data: Each user can access and manage their own habits.
 
-### 0. Clerk
-1. Create a free app at https://dashboard.clerk.com
-2. Open **API keys** and copy the Publishable key and Secret key
+## Technologies Used
 
-### 1. Database (PostgreSQL + DBeaver)
-1. Install PostgreSQL (https://www.postgresql.org/download/). Remember the password you set for the `postgres` user. Default port: 5432.
-2. Open DBeaver -> **Database** -> **New Database Connection** -> **PostgreSQL**.
-   - Host: `localhost`, Port: `5432`, Database: `postgres`, Username: `postgres`, Password: your password.
-   - Click **Test Connection** (let DBeaver download the driver if asked), then **Finish**.
-3. Create the project database: right-click the connection -> **SQL Editor** -> **New SQL script**, run:
-   ```sql
-   CREATE DATABASE habit_tracker;
-   ```
-   Then right-click **Databases** -> **Refresh**.
-4. Put the connection string in `server/.env`:
-   ```
-   DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/habit_tracker
-   ```
-5. Start the server: the tables (`habits`, `logs`) are created automatically. In DBeaver, open `habit_tracker` -> `Schemas` -> `public` -> `Tables` and refresh to see them.
+Frontend
 
-### 2. Backend
-```bash
-cd server
-npm install
-cp .env.example .env   # fill CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, DATABASE_URL
-npm run dev
-```
-Runs on http://localhost:4000
+* React.js
+* JavaScript
+* Tailwind CSS
 
-### 3. Frontend
-```bash
+Backend
+
+* Node.js
+* Express.js
+
+Database
+
+* PostgreSQL
+* Neon
+
+Authentication
+
+* Clerk
+
+Deployment & Tools
+
+* Render (Backend Hosting)
+* Netlify (Frontend Hosting)
+* Git & GitHub
+* pgAdmin (Database Management)
+
+## Project Structure
+
+Habit-Tracker/
+├── client/
+│   ├── src/
+│   └── package.json
+│
+├── server/
+│   ├── index.js
+│   ├── database.js
+│   └── package.json
+│
+└── README.md
+
+## Getting Started
+
+Follow these instructions to run the project locally.
+
+Prerequisites
+
+* Node.js
+* npm
+* PostgreSQL
+
+1. Clone the Repository
+
+git clone YOUR_REPOSITORY_URL
+
+2. Install Dependencies
+
+Install frontend dependencies:
+
 cd client
 npm install
-cp .env.example .env   # fill VITE_CLERK_PUBLISHABLE_KEY
+
+Install backend dependencies:
+
+cd ../server
+npm install
+
+3. Environment Variables
+
+Create a .env file inside the server directory and configure the following variables:
+
+DATABASE_URL=your_postgresql_connection_string
+CLERK_SECRET_KEY=your_clerk_secret_key
+CLIENT_URL=http://localhost:5173
+
+Configure the Clerk Publishable Key in the frontend environment according to the application’s configuration.
+
+Important: Replace the example values with your own credentials. Never commit .env files or expose secret keys in the repository.
+
+4. Database Setup
+
+The application uses PostgreSQL to store habits and their daily completion records.
+
+The database consists of two main tables:
+
+* habits: Stores habit information, including the user ID, habit name, and creation timestamp.
+* logs: Stores daily completion records linked to their corresponding habits.
+
+The database schema is:
+
+CREATE TABLE habits (
+    id SERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX habits_user_id_idx
+ON habits (user_id);
+CREATE TABLE logs (
+    id SERIAL PRIMARY KEY,
+    habit_id INTEGER NOT NULL
+        REFERENCES habits(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    UNIQUE (habit_id, date)
+);
+
+Database Constraints:
+
+* PRIMARY KEY uniquely identifies each record.
+* FOREIGN KEY links each log to its corresponding habit.
+* ON DELETE CASCADE automatically deletes associated logs when a habit is deleted.
+* UNIQUE (habit_id, date) prevents duplicate completion records for the same habit on the same day.
+* An index on user_id improves queries that retrieve habits belonging to a specific user.
+
+5. Run the Application
+
+Start the backend server:
+
+cd server
+npm start
+
+Start the frontend in a separate terminal:
+
+cd client
 npm run dev
-```
-Runs on http://localhost:5173
 
-## How auth works
-1. The user signs in through Clerk's UI in the browser.
-2. The frontend asks Clerk for a session token (`getToken()`) and sends it as `Authorization: Bearer <token>`.
-3. The Express server uses `clerkMiddleware()` + `getAuth()` to verify it and read the user id.
-4. Every query is filtered by that user id, so users only see their own habits.
+Open the local URL provided by Vite in your browser.
 
-## API (all routes require a signed-in user)
+## Authentication & Security
 
-| Method | Route | Description |
-|--------|-------|-------------|
-| GET | /api/habits?today=YYYY-MM-DD | List habits with streaks |
-| POST | /api/habits | Add a habit |
-| DELETE | /api/habits/:id | Delete a habit |
-| POST | /api/habits/:id/toggle | Mark done / undo for a date |
+* Clerk handles user authentication and session management.
+* Backend routes verify Clerk session tokens before processing protected requests.
+* User-specific data access is handled by the backend.
+* Environment variables are used to keep sensitive credentials outside the source code.
 
-## Database
-- `habits` (id, user_id, name, created_at): `user_id` is the Clerk user id
-- `logs` (id, habit_id, date) with a unique pair (habit_id, date): one row per habit per completed day
+## Deployment
 
-Users are stored by Clerk, so there is no users table or password handling in this project.
+The application is deployed using:
 
-## Deploy
-- Database: Render PostgreSQL (or Neon / Supabase). Copy its connection string.
-- Backend: Render Web Service. Set `DATABASE_URL`, `DATABASE_SSL=true`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLIENT_URL`.
-- Frontend: Vercel. Set `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_API_URL` (your backend URL).
-- In the Clerk dashboard, add your deployed frontend domain under allowed origins / domains.
+* Frontend: Netlify
+* Backend: Render
+* Database: Neon PostgreSQL
+
+The backend is configured on Render with the following commands:
+
+Build Command: npm install
+Start Command: npm start
+
+The backend uses environment variables configured through Render’s dashboard.
