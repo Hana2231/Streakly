@@ -1,10 +1,23 @@
 @import 'tailwindcss';
 
-/* Lets Clerk's prebuilt UI coexist with Tailwind v4 (paired with cssLayerName in main.jsx) */
 @layer theme, base, clerk, components, utilities;
 
-/* Dark mode is switched by data-theme="dark" on <html> (see App.jsx) */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --animate-fade-up: fade-up 0.45s ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
 
 @layer base {
   body {
@@ -12,7 +25,6 @@
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
 
-  /* Tailwind resets buttons to the default cursor, so restore the pointer */
   button {
     cursor: pointer;
   }

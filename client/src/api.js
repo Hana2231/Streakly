@@ -1,14 +1,11 @@
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-
-// Today's date in the user's LOCAL timezone, as YYYY-MM-DD
+// Returns a string like "2023-01-31" for today
 export function todayStr() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-
-// Clerk's getToken() gives a fresh session token. The Dashboard registers it here.
-let tokenGetter = async () => null;
+// Store a function to retrieve the user's token for each request.
 export function setTokenGetter(fn) {
   tokenGetter = fn;
 }

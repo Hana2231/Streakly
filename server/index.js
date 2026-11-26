@@ -4,7 +4,7 @@ import cors from 'cors';
 import { clerkMiddleware } from '@clerk/express';
 import pool, { initDb } from './db.js';
 import { requireAuth } from './auth.js';
-
+//stop early if a required environment variable is missing
 for (const key of ['CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY', 'DATABASE_URL']) {
   if (!process.env[key]) {
     console.error(`Missing ${key}. Copy .env.example to .env and fill it in.`);
@@ -13,14 +13,14 @@ for (const key of ['CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY', 'DATABASE_URL'])
 }
 
 const app = express();
+//only allow requests from our frontend 
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
-app.use(clerkMiddleware()); // reads the Clerk session token on every request
+app.use(clerkMiddleware());
 app.use(express.json());
 
-// ---------- helpers ----------
-// Express 4 doesn't catch errors from async handlers, so we wrap them
+//Express4 doesn't catch errors from async handlers, so we wrap them
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-
+//validates YYYY-MM-DD strings
 function isValidDate(s) {
   return (
     typeof s === 'string' &&
@@ -41,7 +41,7 @@ function shiftDay(date, delta) {
   return d.toISOString().slice(0, 10);
 }
 
-// Counts consecutive days ending today (or yesterday if today isn't done yet)
+//Counts consecutive days ending today(or yesterday if today isn't done yet)
 function calcStreak(doneDates, today) {
   let day = doneDates.has(today) ? today : shiftDay(today, -1);
   let count = 0;
@@ -52,8 +52,7 @@ function calcStreak(doneDates, today) {
   return count;
 }
 
-// ---------- habits ----------
-// The client sends its own local date, so streaks respect the user's timezone
+//The client sends its own local date, so streaks respect the user's timezone
 app.get(
   '/api/habits',
   requireAuth,
@@ -65,7 +64,7 @@ app.get(
       await pool.query('SELECT id, name FROM habits WHERE user_id = $1 ORDER BY id', [req.userId])
     ).rows;
 
-    // One query for all logs (instead of one query per habit)
+    //One query for all logs
     const logs = (
       await pool.query(
         `SELECT l.habit_id, l.date::text AS date
@@ -129,7 +128,7 @@ app.delete(
   })
 );
 
-// Mark done / undo for a given day
+//Mark done / undo for a given day
 app.post(
   '/api/habits/:id/toggle',
   requireAuth,
@@ -138,10 +137,10 @@ app.post(
     const { date } = req.body;
     if (!id) return res.status(400).json({ error: 'Invalid habit id' });
     if (!isValidDate(date)) return res.status(400).json({ error: 'date=YYYY-MM-DD is required' });
-
+    //make sure the habit belongs to the user
     const habit = await pool.query('SELECT id FROM habits WHERE id = $1 AND user_id = $2', [id, req.userId]);
     if (!habit.rows.length) return res.status(404).json({ error: 'Habit not found' });
-
+    //if a log exits, remove it; otherwise add one, add one
     const removed = await pool.query('DELETE FROM logs WHERE habit_id = $1 AND date = $2', [id, date]);
     if (removed.rowCount === 0) {
       await pool.query('INSERT INTO logs (habit_id, date) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, date]);
@@ -150,13 +149,13 @@ app.post(
   })
 );
 
-// ---------- errors ----------
+//errors
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: 'Server error' });
 });
 
-// ---------- start ----------
+//start
 const PORT = process.env.PORT || 4000;
 
 try {
