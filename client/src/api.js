@@ -6,6 +6,7 @@ export function todayStr() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 // Store a function to retrieve the user's token for each request.
+let tokenGetter = async () => null; 
 export function setTokenGetter(fn) {
   tokenGetter = fn;
 }
