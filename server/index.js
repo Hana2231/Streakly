@@ -17,6 +17,7 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(clerkMiddleware());
 app.use(express.json());
+app.get('/health', (req, res) => res.json({ ok: true }));
 
 //Express4 doesn't catch errors from async handlers, so we wrap them
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
